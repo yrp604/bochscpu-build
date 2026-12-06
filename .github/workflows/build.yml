@@ -61,25 +61,27 @@ jobs:
       shell: powershell
       run: |
         mkdir -p artifact/lib
-        bash -c 'BOCHS_REV=$(cat BOCHS_REV) sh prep.sh; cd Bochs/bochs; sh .conf.cpu-msvc;'
+        bash -c 'set -e; BOCHS_REV=$(cat BOCHS_REV) sh prep.sh; cd Bochs/bochs; sh .conf.cpu-msvc;'
     - name: Configure bochscpu (Windows)
       if: (matrix.variant.os == 'windows-latest' || matrix.variant.os == 'windows-11-arm') && matrix.variant.crt == 'MD'
       shell: powershell
       run: |
         mkdir -p artifact/lib
-        bash -c 'BOCHS_REV=$(cat BOCHS_REV) sh prep.sh; cd Bochs/bochs; sh .conf.cpu-msvc --enable-plugins;'
+        bash -c 'set -e; BOCHS_REV=$(cat BOCHS_REV) sh prep.sh; cd Bochs/bochs; sh .conf.cpu-msvc --enable-plugins;'
     - name: Build bochscpu (Windows)
       if: matrix.variant.os == 'windows-latest' || matrix.variant.os == 'windows-11-arm'
       shell: powershell
       run: |
         cd Bochs/bochs
-        Start-Process nmake -ArgumentList "cpu\libcpu.a", "cpu\fpu\libfpu.a", "cpu\avx\libavx.a", "cpu\cpudb\libcpudb.a", "cpu\softfloat3e\libsoftfloat.a" -PassThru -Wait
+        nmake cpu\libcpu.a cpu\fpu\libfpu.a cpu\avx\libavx.a cpu\cpudb\libcpudb.a cpu\softfloat3e\libsoftfloat.a
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
         cp -Verbose cpu/libcpu.a ../../artifact/lib/cpu.lib
         cp -Verbose cpu/fpu/libfpu.a ../../artifact/lib/fpu.lib
         cp -Verbose cpu/avx/libavx.a ../../artifact/lib/avx.lib
         cp -Verbose cpu/cpudb/libcpudb.a ../../artifact/lib/cpudb.lib
         cp -Verbose cpu/softfloat3e/libsoftfloat.a ../../artifact/lib/softfloat.lib
-        Start-Process nmake all-clean -PassThru -Wait
+        nmake all-clean
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
         cd ..
         cp -Verbose -r bochs ../artifact/
     - name: Configure & Build bochscpu (Linux & MacOS)

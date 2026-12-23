@@ -47,16 +47,18 @@ jobs:
       if: matrix.variant.os == 'macos-latest'
       run: echo "NB_CPU=$(sysctl -n hw.ncpu)" >> $GITHUB_ENV
 
-    - uses: microsoft/setup-msbuild@v1
+    - uses: microsoft/setup-msbuild@v3
       if: matrix.variant.os == 'windows-latest' || matrix.variant.os == 'windows-11-arm'
 
-    - uses: ilammy/msvc-dev-cmd@v1
-      if: matrix.variant.os == 'windows-latest' || matrix.variant.os == 'windows-11-arm'
-
+    # the msvc environment from Launch-VsDevShell.ps1 only lasts for the step
+    # that runs it, so each windows step below enters it first. amd64 matches
+    # the msvc-dev-cmd default this branch used on every runner
     - name: Configure bochscpu (Windows)
       if: (matrix.variant.os == 'windows-latest' || matrix.variant.os == 'windows-11-arm') && matrix.variant.crt == 'MT'
       shell: powershell
       run: |
+        $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+        & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
         mkdir -p artifact/lib
         bash -c 'BOCHS_REV=$(cat BOCHS_REV) sh prep.sh; cd Bochs/bochs; sh .conf.cpu-msvc;'
 
@@ -64,6 +66,8 @@ jobs:
       if: (matrix.variant.os == 'windows-latest' || matrix.variant.os == 'windows-11-arm') && matrix.variant.crt == 'MD'
       shell: powershell
       run: |
+        $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+        & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
         mkdir -p artifact/lib
         bash -c 'BOCHS_REV=$(cat BOCHS_REV) sh prep.sh; cd Bochs/bochs; sh .conf.cpu-msvc --enable-plugins;'
 
@@ -71,6 +75,8 @@ jobs:
       if: matrix.variant.os == 'windows-latest' || matrix.variant.os == 'windows-11-arm'
       shell: powershell
       run: |
+        $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+        & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
         cd Bochs/bochs
         Start-Process nmake -ArgumentList "cpu\libcpu.a", "cpu\fpu\libfpu.a", "cpu\avx\libavx.a", "cpu\cpudb\libcpudb.a", "cpu\softfloat3e\libsoftfloat.a" -PassThru -Wait
         cp -Verbose cpu/libcpu.a ../../artifact/lib/cpu.lib

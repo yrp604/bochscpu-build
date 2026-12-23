@@ -19,6 +19,8 @@ jobs:
   bochscpu:
     env:
       NB_CPU: 1
+      # Launch-VsDevShell.ps1 -Arch name for the matrix arch
+      VS_ARCH: ${{ matrix.variant.arch == 'x64' && 'amd64' || matrix.variant.arch }}
     strategy:
       fail-fast: false
       matrix:
@@ -48,30 +50,34 @@ jobs:
       if: matrix.variant.os == 'macos-latest'
       run: echo "NB_CPU=$(sysctl -n hw.ncpu)" >> $GITHUB_ENV
 
-    - uses: microsoft/setup-msbuild@v1
+    - uses: microsoft/setup-msbuild@v3
       if: matrix.variant.os == 'windows-latest' || matrix.variant.os == 'windows-11-arm'
 
-    - uses: ilammy/msvc-dev-cmd@v1
-      if: matrix.variant.os == 'windows-latest' || matrix.variant.os == 'windows-11-arm'
-      with:
-        arch: ${{ matrix.variant.arch }}
-
+    # the msvc environment from Launch-VsDevShell.ps1 only lasts for the step
+    # that runs it, so each windows step below enters it first. HostArch has
+    # no arm64 option, so arm64 builds use the x64 hosted cross compiler
     - name: Configure bochscpu (Windows)
       if: (matrix.variant.os == 'windows-latest' || matrix.variant.os == 'windows-11-arm') && matrix.variant.crt == 'MT'
       shell: powershell
       run: |
+        $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+        & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch $env:VS_ARCH -HostArch amd64 -SkipAutomaticLocation
         mkdir -p artifact/lib
         bash -c 'set -e; BOCHS_REV=$(cat BOCHS_REV) sh prep.sh; cd Bochs/bochs; sh .conf.cpu-msvc;'
     - name: Configure bochscpu (Windows)
       if: (matrix.variant.os == 'windows-latest' || matrix.variant.os == 'windows-11-arm') && matrix.variant.crt == 'MD'
       shell: powershell
       run: |
+        $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+        & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch $env:VS_ARCH -HostArch amd64 -SkipAutomaticLocation
         mkdir -p artifact/lib
         bash -c 'set -e; BOCHS_REV=$(cat BOCHS_REV) sh prep.sh; cd Bochs/bochs; sh .conf.cpu-msvc --enable-plugins;'
     - name: Build bochscpu (Windows)
       if: matrix.variant.os == 'windows-latest' || matrix.variant.os == 'windows-11-arm'
       shell: powershell
       run: |
+        $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+        & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch $env:VS_ARCH -HostArch amd64 -SkipAutomaticLocation
         cd Bochs/bochs
         nmake cpu\libcpu.a cpu\fpu\libfpu.a cpu\avx\libavx.a cpu\cpudb\libcpudb.a cpu\softfloat3e\libsoftfloat.a
         if ($LASTEXITCODE) { exit $LASTEXITCODE }

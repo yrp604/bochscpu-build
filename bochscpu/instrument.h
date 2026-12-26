@@ -94,7 +94,9 @@ void bx_instr_svm_vmexit(unsigned cpu, Bit64s reason, Bit64u exitinfo1, Bit64u e
 
 /* branch resolution */
 #define BX_INSTR_NEAR_BRANCH_TAKEN(cpu_id, what, branch_eip, new_eip) bx_instr_branch_taken(cpu_id, what, branch_eip, new_eip)
-#define BX_INSTR_NEAR_BRANCH_NOT_TAKEN(cpu_id, branch_eip, new_eip) bx_instr_branch_not_taken(cpu_id, BX_INSTR_IS_JMP_CONDITIONAL_NOT_TAKEN, branch_eip, new_eip)
+// bochs only passes the branch address, the next RIP is where execution
+// continues when the branch isn't taken
+#define BX_INSTR_NEAR_BRANCH_NOT_TAKEN(cpu_id, branch_eip) bx_instr_branch_not_taken(cpu_id, BX_INSTR_IS_JMP_CONDITIONAL_NOT_TAKEN, branch_eip, RIP)
 #define BX_INSTR_FAR_BRANCH(cpu_id, what, prev_cs, prev_eip, new_cs, new_eip) \
                        bx_instr_far_branch(cpu_id, what, prev_cs, prev_eip, new_cs, new_eip)
 

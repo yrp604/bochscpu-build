@@ -17,6 +17,7 @@ set -x
   --enable-avx \
   --enable-evex \
   --enable-vmx=2 \
+  --enable-svm \
   --enable-cet \
   --enable-pci \
   --enable-instrumentation=instrument/bochscpu \

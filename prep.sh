@@ -23,4 +23,8 @@ cp -r ../bochscpu bochs/instrument
 
 git apply --ignore-whitespace ../patches/*.patch
 
+# .git is removed below, record which upstream commit this tree is from. It
+# ships in the artifact as bochs/BOCHS_COMMIT
+git rev-parse HEAD > bochs/BOCHS_COMMIT
+
 rm -rf .git

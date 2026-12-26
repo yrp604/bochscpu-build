@@ -19,9 +19,7 @@ set -x
   --enable-vmx=2 \
   --enable-svm \
   --enable-cet \
-  --enable-pci \
   --enable-instrumentation=instrument/bochscpu \
-  --enable-show-ips \
   --disable-smp \
   --enable-configurable-msrs \
   --with-win32 --with-nogui \
